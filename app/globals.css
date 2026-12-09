@@ -35,10 +35,11 @@ main { min-height: 50vh; }
 .wordmark { font-family: var(--display); font-style: italic; font-size: 30px; font-weight: 500; text-decoration: none; letter-spacing: 0; }
 .wordmark.small { font-size: 26px; margin-bottom: 8px; }
 .top nav { display: flex; gap: clamp(16px, 3vw, 36px); align-items: center; }
-.top nav a { text-decoration: none; font-weight: 500; padding: 6px 0; border-bottom: 1px solid transparent; }
+.top nav a { text-decoration: none; font-weight: 500; white-space: nowrap; padding: 6px 0; border-bottom: 1px solid transparent; }
 .top nav a:hover, .top nav a[aria-current="page"] { border-bottom-color: var(--malam); }
 .count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--malam); color: var(--bulan); font-size: 13px; font-weight: 600; margin-left: 4px; }
 .count.has { background: var(--senja); }
+.bag { display: none; width: 20px; height: 20px; }
 .lang { display: inline-flex; gap: 2px; border-left: 1px solid var(--garis); padding-left: clamp(12px, 2vw, 24px); }
 .top nav .lang a { font-size: 14px; font-weight: 600; letter-spacing: .04em; padding: 6px 6px; color: var(--teks-kedua); border-bottom: 1px solid transparent; }
 .top nav .lang a:hover { color: var(--malam); }
@@ -163,6 +164,50 @@ legend { font-family: var(--display); font-size: 28px; padding: 0; margin-bottom
 .choice small { display: block; color: var(--teks-kedua); font-size: 14px; }
 .hint { color: var(--teks-kedua); font-size: 14px; margin-top: 10px; }
 
+/* Accounts and tracking */
+.auth { max-width: 500px; }
+.auth .intro { color: var(--teks-kedua); margin: 12px 0 28px; }
+.stack { display: grid; gap: 18px; }
+.stack .btn { margin-top: 6px; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.field .hint-line { color: var(--teks-kedua); }
+.form-error { border-left: 3px solid var(--senja); background: var(--bulan); padding: 12px 16px; }
+.switch-auth { margin-top: 24px; }
+.proto { margin-top: 32px; font-size: 14px; color: var(--teks-kedua); }
+.who { background: var(--bulan); padding: 14px 16px; margin-bottom: 28px; }
+.account { display: grid; grid-template-columns: 1.6fr 1fr; gap: clamp(24px, 5vw, 64px); align-items: start; margin-top: 32px; }
+.account h2, .sub { font-size: 28px; margin-bottom: 18px; }
+.empty-inline p { color: var(--teks-kedua); margin-bottom: 22px; max-width: 46ch; }
+.orders { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--garis); }
+.orders a { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--garis); text-decoration: none; }
+.orders strong { font-weight: 600; letter-spacing: .01em; }
+.orders a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.orders .meta { color: var(--teks-kedua); font-size: 15px; }
+.orders .status, .orders .total-cell { justify-self: end; }
+.status { display: inline-block; font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--bulan); border: 1px solid var(--garis); white-space: nowrap; }
+.status.delivered { background: var(--malam); color: var(--bulan); border-color: var(--malam); }
+.profile { margin: 0 0 22px; display: grid; gap: 14px; }
+.profile dt { color: var(--teks-kedua); font-size: 14px; }
+.profile dd { margin: 0; overflow-wrap: anywhere; }
+.order-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.order-head + .muted { margin-top: 6px; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { position: relative; padding: 0 0 26px 36px; display: grid; gap: 2px; }
+.timeline li::before { content: ''; position: absolute; left: 4px; top: 5px; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--baja); background: var(--kabut); box-sizing: border-box; }
+.timeline li::after { content: ''; position: absolute; left: 10.5px; top: 24px; bottom: 2px; width: 1px; background: var(--garis); }
+.timeline li:last-child::after { display: none; }
+.timeline li.done::before { background: var(--malam); border-color: var(--malam); }
+.timeline li.now::before { background: radial-gradient(circle at 35% 32%, #FFFFFF, #C5CCDC 78%); border-color: var(--malam); box-shadow: 0 0 0 4px rgba(25, 30, 59, .12); }
+.timeline strong { font-weight: 600; }
+.timeline li:not(.done) strong { color: var(--baja); font-weight: 500; }
+.timeline .note { color: var(--malam); }
+.timeline .when { color: var(--teks-kedua); font-size: 14px; }
+.label-sm { color: var(--teks-kedua); font-size: 14px; margin-top: 18px; }
+.resi { font-family: var(--display); font-size: 24px; letter-spacing: .03em; overflow-wrap: anywhere; }
+.small { font-size: 15px; }
+.address { margin-top: 2px; }
+.sub-aside { font-size: 22px; margin: 26px 0 12px; }
+
 /* Order done */
 .done { max-width: 620px; padding-block: clamp(40px, 7vw, 96px); }
 .done .moon { margin-bottom: 26px; background: radial-gradient(circle at 35% 32%, #FFFFFF, #AEB7CB 80%); }
@@ -197,16 +242,33 @@ legend { font-family: var(--display); font-size: 28px; padding: 0; margin-bottom
   .cats a:nth-child(even) { border-left: 1px solid var(--garis); padding-left: 20px; }
   .foot-grid { grid-template-columns: 1fr 1fr; }
   .fields { grid-template-columns: 1fr; }
+  .account { grid-template-columns: 1fr; }
   .top nav a[data-nav="about"] { display: none; }
 }
 @media (max-width: 520px) {
   body { font-size: 16px; }
+  .top-row { gap: 12px; }
+  .wordmark { font-size: 25px; }
+  .top nav { gap: 14px; }
+  .top nav a { font-size: 15px; white-space: nowrap; }
+  .count { min-width: 20px; height: 20px; font-size: 12px; margin-left: 2px; }
+  .lang { padding-left: 8px; }
+  .top nav .lang a { font-size: 13px; padding: 6px 3px; }
+  .top nav a[data-nav="cart"] { display: inline-flex; align-items: center; gap: 2px; }
+  .bag { display: block; }
+  .cart-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .grid { grid-template-columns: 1fr 1fr; gap: 28px 14px; }
   .item h3 { font-size: 20px; }
   .line { grid-template-columns: 64px 1fr; }
   .line-end { grid-column: 2; justify-items: start; text-align: left; }
   .day li { grid-template-columns: 48px 56px 1fr; gap: 14px; }
   .moon { width: 48px; height: 48px; }
+}
+@media (max-width: 359px) {
+  .wordmark { font-size: 22px; }
+  .top-row { gap: 8px; }
+  .top nav { gap: 10px; }
+  .top nav a { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .moon::after { animation: none; transform: translateX(var(--p)); }

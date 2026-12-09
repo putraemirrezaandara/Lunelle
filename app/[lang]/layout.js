@@ -45,6 +45,8 @@ export default async function RootLayout({ children, params }) {
               <Link href={to('/shop')}>{t.foot.all}</Link>
               <Link href={to('/cart')}>{t.foot.cart}</Link>
               <Link href={to('/about')}>{t.foot.care}</Link>
+              <Link href={to('/track')}>{t.foot.track}</Link>
+              <Link href={to('/account')}>{t.foot.account}</Link>
             </div>
             <div>
               <h2>{t.foot.marketplaces}</h2>

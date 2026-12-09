@@ -8,10 +8,13 @@ import Empty from '@/components/Empty';
 import { useLang } from '@/components/LangProvider';
 import { ORDER_KEY } from '@/lib/order';
 import { PAYMENTS, SHIPPING, rp } from '@/lib/products';
+import { saveOrder } from '@/lib/store';
+import { useUser } from '@/lib/useStore';
+import { RULES } from '@/lib/validate';
 
 const FIELDS = [
   { name: 'nama', ac: 'name' },
-  { name: 'hp', type: 'tel', ac: 'tel', mode: 'tel', pattern: /^[0-9+ ]{9,16}$/ },
+  { name: 'hp', type: 'tel', ac: 'tel', mode: 'tel', pattern: { test: RULES.hp } },
   { name: 'alamat', area: true, full: true, ac: 'street-address' },
   { name: 'kota', ac: 'address-level2' },
   { name: 'kodepos', mode: 'numeric', ac: 'postal-code', pattern: /^[0-9]{5}$/ },
@@ -30,10 +33,11 @@ function orderNumber() {
 
 export default function CheckoutForm() {
   const router = useRouter();
-  const { lines, total, count, clear } = useCart();
+  const { lines, total, clear } = useCart();
   const { lang, t, to } = useLang();
   const c = t.checkout;
   const hydrated = useHydrated();
+  const user = useUser();
   const [errors, setErrors] = useState({});
   const [ship, setShip] = useState(SHIPPING[0].id);
   const [placed, setPlaced] = useState(false);
@@ -53,15 +57,21 @@ export default function CheckoutForm() {
     const firstBad = FIELDS.find((f) => next[f.name]);
     if (firstBad) { form.elements[firstBad.name].focus(); return; }
 
+    const value = (n) => form.elements[n].value.trim();
     const order = {
       no: orderNumber(),
-      nama: form.elements.nama.value.trim(),
-      kota: form.elements.kota.value.trim(),
-      bayar: form.elements.bayar.value,
+      email: user ? user.email : null,
+      createdAt: Date.now(),
+      lines: lines.map(({ p, qty }) => ({ id: p.id, qty, price: p.price })),
+      address: { nama: value('nama'), hp: value('hp'), alamat: value('alamat'), kota: value('kota'), kodepos: value('kodepos') },
+      ship,
+      shipPrice,
+      payment: form.elements.bayar.value,
+      subtotal: total,
       total: total + shipPrice,
-      barang: count,
     };
-    sessionStorage.setItem(ORDER_KEY, JSON.stringify(order));
+    saveOrder(order);
+    sessionStorage.setItem(ORDER_KEY, order.no);
     setPlaced(true);
     clear();
     router.push(to('/order'));
@@ -73,6 +83,11 @@ export default function CheckoutForm() {
       <h1 className="page-title">{c.title}</h1>
       <form className="cart" onSubmit={submit} noValidate>
         <div>
+          <p className="who">
+            {user
+              ? c.asUser(user.name)
+              : <>{c.guest} <Link href={`${to('/login')}?next=${encodeURIComponent(to('/checkout'))}`}>{c.guestLogin}</Link></>}
+          </p>
           <fieldset>
             <legend>{c.address}</legend>
             <div className="fields">
@@ -83,6 +98,7 @@ export default function CheckoutForm() {
                   name: f.name,
                   required: true,
                   autoComplete: f.ac,
+                  defaultValue: user ? { nama: user.name, hp: user.hp }[f.name] : undefined,
                   'aria-invalid': bad,
                   'aria-describedby': `${f.name}-msg`,
                   onBlur: (e) => {
