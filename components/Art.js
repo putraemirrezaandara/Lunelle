@@ -1,10 +1,12 @@
 // Line drawings that stand in for product photos until real ones exist.
+import { dict } from '@/lib/i18n';
+
 const INK = '#2A3157';
 const line = { fill: 'none', stroke: INK, strokeWidth: 1.6, strokeLinecap: 'round' };
 const gem = { fill: '#FFFFFF', stroke: INK, strokeWidth: 1.4 };
 
 function shapes({ cat, v }) {
-  if (cat === 'anting') {
+  if (cat === 'earrings') {
     if (v === 'hoop') return (<><circle cx="72" cy="120" r="36" {...line} /><circle cx="134" cy="138" r="36" {...line} /></>);
     if (v === 'stud') return (
       <>
@@ -19,7 +21,7 @@ function shapes({ cat, v }) {
       </>
     );
   }
-  if (cat === 'kalung' || cat === 'set') {
+  if (cat === 'necklaces' || cat === 'sets') {
     return (
       <>
         <path d="M38 44 Q100 236 162 44" {...line} />
@@ -35,7 +37,7 @@ function shapes({ cat, v }) {
       </>
     );
   }
-  if (cat === 'gelang') {
+  if (cat === 'bracelets') {
     if (v === 'open') return (
       <>
         <path d="M128 90 A66 42 0 1 0 128 160" {...line} strokeWidth="4" />
@@ -54,9 +56,9 @@ function shapes({ cat, v }) {
   return (<><circle cx="100" cy="140" r="42" {...line} /><path d="M100 82 L112 96 L100 110 L88 96 Z" {...gem} /></>);
 }
 
-export default function Art({ product, decorative = false }) {
+export default function Art({ product, lang = 'en', decorative = false }) {
   const label = decorative
     ? { 'aria-hidden': true }
-    : { role: 'img', 'aria-label': `Gambar pengganti untuk ${product.kind} ${product.name}` };
+    : { role: 'img', 'aria-label': dict(lang).art(product.kind[lang], product.name) };
   return <svg viewBox="0 0 200 250" {...label}>{shapes(product)}</svg>;
 }

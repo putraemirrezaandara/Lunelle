@@ -5,19 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useCart, useHydrated } from '@/components/CartProvider';
 import Empty from '@/components/Empty';
+import { useLang } from '@/components/LangProvider';
+import { ORDER_KEY } from '@/lib/order';
 import { PAYMENTS, SHIPPING, rp } from '@/lib/products';
 
-export const ORDER_KEY = 'lunelle-order';
-
 const FIELDS = [
-  { name: 'nama', label: 'Nama penerima', ac: 'name', error: 'Isi nama penerima paket.' },
-  { name: 'hp', label: 'Nomor WhatsApp', type: 'tel', ac: 'tel', mode: 'tel', pattern: /^[0-9+ ]{9,16}$/,
-    error: 'Isi nomor WhatsApp yang aktif, 9 sampai 16 angka.' },
-  { name: 'alamat', label: 'Alamat lengkap', area: true, full: true, ac: 'street-address',
-    error: 'Isi alamat lengkap: jalan, nomor rumah, RT/RW, kecamatan.' },
-  { name: 'kota', label: 'Kota atau kabupaten', ac: 'address-level2', error: 'Isi kota atau kabupaten tujuan.' },
-  { name: 'kodepos', label: 'Kode pos', mode: 'numeric', ac: 'postal-code', pattern: /^[0-9]{5}$/,
-    error: 'Kode pos terdiri dari 5 angka.' },
+  { name: 'nama', ac: 'name' },
+  { name: 'hp', type: 'tel', ac: 'tel', mode: 'tel', pattern: /^[0-9+ ]{9,16}$/ },
+  { name: 'alamat', area: true, full: true, ac: 'street-address' },
+  { name: 'kota', ac: 'address-level2' },
+  { name: 'kodepos', mode: 'numeric', ac: 'postal-code', pattern: /^[0-9]{5}$/ },
 ];
 
 const valid = (f, value) => {
@@ -34,28 +31,24 @@ function orderNumber() {
 export default function CheckoutForm() {
   const router = useRouter();
   const { lines, total, count, clear } = useCart();
+  const { lang, t, to } = useLang();
+  const c = t.checkout;
   const hydrated = useHydrated();
   const [errors, setErrors] = useState({});
   const [ship, setShip] = useState(SHIPPING[0].id);
   const [placed, setPlaced] = useState(false);
 
   if (!hydrated || placed) return <div className="wrap page" aria-busy="true" />;
-  if (!lines.length) {
-    return (
-      <Empty title="Keranjangmu masih kosong">
-        Pilih perhiasan dari katalog, lalu kembali ke sini untuk menyelesaikan pesanan.
-      </Empty>
-    );
-  }
+  if (!lines.length) return <Empty title={t.cart.emptyTitle}>{t.cart.emptyBody}</Empty>;
 
   const shipPrice = SHIPPING.find((s) => s.id === ship).price;
-  const check = (f, value) => setErrors((e) => ({ ...e, [f.name]: valid(f, value) ? '' : f.error }));
+  const errorFor = (f, value) => (valid(f, value) ? '' : c.fields[f.name][1]);
 
   function submit(e) {
     e.preventDefault();
     const form = e.currentTarget;
     const next = {};
-    for (const f of FIELDS) next[f.name] = valid(f, form.elements[f.name].value) ? '' : f.error;
+    for (const f of FIELDS) next[f.name] = errorFor(f, form.elements[f.name].value);
     setErrors(next);
     const firstBad = FIELDS.find((f) => next[f.name]);
     if (firstBad) { form.elements[firstBad.name].focus(); return; }
@@ -64,24 +57,24 @@ export default function CheckoutForm() {
       no: orderNumber(),
       nama: form.elements.nama.value.trim(),
       kota: form.elements.kota.value.trim(),
-      bayar: PAYMENTS.find((m) => m.id === form.elements.bayar.value).label,
+      bayar: form.elements.bayar.value,
       total: total + shipPrice,
       barang: count,
     };
     sessionStorage.setItem(ORDER_KEY, JSON.stringify(order));
     setPlaced(true);
     clear();
-    router.push('/pesanan');
+    router.push(to('/order'));
   }
 
   return (
     <div className="wrap page">
-      <Link className="back" href="/keranjang">Kembali ke keranjang</Link>
-      <h1 className="page-title">Pembayaran</h1>
+      <Link className="back" href={to('/cart')}>{c.back}</Link>
+      <h1 className="page-title">{c.title}</h1>
       <form className="cart" onSubmit={submit} noValidate>
         <div>
           <fieldset>
-            <legend>Alamat pengiriman</legend>
+            <legend>{c.address}</legend>
             <div className="fields">
               {FIELDS.map((f) => {
                 const bad = Boolean(errors[f.name]);
@@ -92,40 +85,43 @@ export default function CheckoutForm() {
                   autoComplete: f.ac,
                   'aria-invalid': bad,
                   'aria-describedby': `${f.name}-msg`,
-                  onBlur: (e) => check(f, e.target.value),
+                  onBlur: (e) => {
+                    const msg = errorFor(f, e.target.value);
+                    setErrors((prev) => ({ ...prev, [f.name]: msg }));
+                  },
                 };
                 return (
                   <div key={f.name} className={`field${f.full ? ' full' : ''}${bad ? ' bad' : ''}`}>
-                    <label htmlFor={f.name}>{f.label}</label>
+                    <label htmlFor={f.name}>{c.fields[f.name][0]}</label>
                     {f.area
                       ? <textarea rows={3} {...shared} />
                       : <input type={f.type || 'text'} inputMode={f.mode || 'text'} {...shared} />}
-                    <span className="msg" id={`${f.name}-msg`}>{errors[f.name]}</span>
+                    <span className="msg" id={`${f.name}-msg`}>{errors[f.name] && c.fields[f.name][1]}</span>
                   </div>
                 );
               })}
             </div>
           </fieldset>
           <fieldset>
-            <legend>Pengiriman</legend>
+            <legend>{c.shipping}</legend>
             <div className="choices">
               {SHIPPING.map((s) => (
                 <label className="choice" key={s.id}>
                   <input type="radio" name="kirim" value={s.id} checked={ship === s.id} onChange={() => setShip(s.id)} />
-                  <span>{s.label}<small>{s.note}</small></span>
-                  <strong>{rp(s.price)}</strong>
+                  <span>{s.label[lang]}<small>{s.note[lang]}</small></span>
+                  <strong>{rp(s.price, lang)}</strong>
                 </label>
               ))}
             </div>
-            <p className="hint">Tarif di atas adalah contoh. Tarif asli mengikuti kurir dan alamat tujuan.</p>
+            <p className="hint">{c.shippingHint}</p>
           </fieldset>
           <fieldset>
-            <legend>Cara bayar</legend>
+            <legend>{c.payment}</legend>
             <div className="choices">
               {PAYMENTS.map((m, i) => (
                 <label className="choice" key={m.id}>
                   <input type="radio" name="bayar" value={m.id} defaultChecked={i === 0} />
-                  <span>{m.label}<small>{m.note}</small></span>
+                  <span>{m.label[lang]}<small>{m.note[lang]}</small></span>
                   <span />
                 </label>
               ))}
@@ -133,21 +129,21 @@ export default function CheckoutForm() {
           </fieldset>
         </div>
         <aside className="summary">
-          <h2>Pesananmu</h2>
+          <h2>{c.yourOrder}</h2>
           <ul className="mini">
             {lines.map(({ p, qty }) => (
               <li key={p.id}>
-                <span>{qty} &times; {p.name}, {p.kind.toLowerCase()}</span>
-                <span>{rp(p.price * qty)}</span>
+                <span>{qty} &times; {p.name}, {p.kind[lang].toLowerCase()}</span>
+                <span>{rp(p.price * qty, lang)}</span>
               </li>
             ))}
           </ul>
           <div className="rows">
-            <div><span>Subtotal</span><span>{rp(total)}</span></div>
-            <div><span>Ongkos kirim</span><span>{rp(shipPrice)}</span></div>
-            <div className="total"><span>Total</span><span>{rp(total + shipPrice)}</span></div>
+            <div><span>{c.subtotal}</span><span>{rp(total, lang)}</span></div>
+            <div><span>{t.cart.shipping}</span><span>{rp(shipPrice, lang)}</span></div>
+            <div className="total"><span>{c.total}</span><span>{rp(total + shipPrice, lang)}</span></div>
           </div>
-          <button className="btn wide" type="submit">Buat pesanan</button>
+          <button className="btn wide" type="submit">{c.place}</button>
         </aside>
       </form>
     </div>
